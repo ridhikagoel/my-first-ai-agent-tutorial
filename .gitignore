@@ -7,4 +7,6 @@ venv/
 .DS_Store
 .ipynb_checkpoints/
 *.log
-data/*.snapshot.json
+
+# Private — recruiter-facing explainer, never pushed
+RECRUITER_NOTES.md

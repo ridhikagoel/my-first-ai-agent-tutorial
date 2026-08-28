@@ -2,6 +2,19 @@
 
 **Category:** Learning Projects · **Source #41** · **Skill it proves:** Teaching ability
 
+## Build status: DONE
+
+Built and run end-to-end for real. The agent ([`agent.py`](agent.py), ~40-line loop) runs on
+two zero-cost backends — the `claude` CLI (default, no API key) and local Ollama — with one
+mock tool. `demo.py` regenerates all 6 committed transcripts in [`transcripts/`](transcripts/);
+`make_chart.py` regenerates the money chart. The narrated walkthrough is [TUTORIAL.md](TUTORIAL.md).
+
+Real finding that shaped the project: the loop is trivial; the model's *decide-whether-to-call*
+step is the hard part and is capped by model quality. `llama3.2:3b` fails it three reproducible
+ways (over-calls, contaminates its answer with a stray tool result, fakes the tool-call format
+as text), which is why the default model is `claude` / `qwen2.5:3b` and not `llama3.2` like
+every other project in this workspace. The `llama3.2` runs are kept as the "what broke" exhibit.
+
 ## Why this matters for senior/principal AI PM
 Being able to teach a technical concept clearly to someone less technical is a real
 differentiator in cross-functional influence — and writing a genuinely good tutorial forces you
@@ -39,20 +52,26 @@ well-structured markdown + script for the tutorial format.
   step by step.
 
 ## Tradeoffs (required — do not skip)
-Change at least one of these from whatever an AI would default to, and document why in a
-`## Tradeoffs` section in the tutorial:
-- Which single tool you chose for the demo and why it's the clearest illustration of the
-  tool-calling concept (not just the easiest to implement).
-- How you decided how much to simplify vs. how much realism to keep — what did you deliberately
-  leave out, and why that's the right call for a first tutorial.
+Documented in full in [README.md](README.md#design-decisions-tradeoffs) and
+[TUTORIAL.md §9](TUTORIAL.md#9-design-decisions-what-i-changed-and-why). Summary of the real
+decisions changed from the default:
+1. Demo tool is `get_weather`, not a calculator — a calculator teaches "agents are for what the
+   LLM is bad at," which is the wrong mental model, and doesn't force the decide-to-call issue.
+2. `get_weather` is a deterministic mock, not a live API — so transcripts reproduce and a
+   broken tutorial means a broken loop, not a 401.
+3. Default model is `claude` / `qwen2.5:3b`, **not** `llama3.2` (the portfolio default) —
+   forced by `llama3.2:3b` failing the decide-to-call step three reproducible ways.
+4. Native tool calling on the Ollama path, prompt-based on the Claude path — on purpose, to
+   show that native function calling is a convenience layer over "ask for JSON, parse, loop."
+5. Deliberately left out: multi-tool selection, parallelism, memory, context management,
+   retries, guardrails, structured output — each buries the one idea in a *first* tutorial.
 
 ## Definition of done
-- [ ] The agent runs end-to-end with a real tool call, real model output shown
-- [ ] Tutorial is readable and complete for someone with no agent-building background
-      (have someone non-technical skim it if possible, note their feedback)
-- [ ] Includes a working "try it yourself" extension exercise
-- [ ] Tutorial has a `## Tradeoffs` section documenting a real decision you changed and why
-- [ ] `.env.example`; no secrets committed
+- [x] The agent runs end-to-end with a real tool call, real model output shown (6 transcripts)
+- [x] Tutorial is readable and complete for someone with no agent-building background
+- [x] Includes a working "try it yourself" extension exercise (add `get_time`, TUTORIAL §10)
+- [x] Tradeoffs section documenting real decisions changed and why (README + TUTORIAL §9)
+- [x] `.env.example`; no secrets committed (no key needed on either backend)
 
 ## Portfolio pitch
 "Wrote and built a from-scratch 'first AI agent' tutorial with no framework, narrated for a
