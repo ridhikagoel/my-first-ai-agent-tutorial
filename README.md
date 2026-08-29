@@ -1,8 +1,56 @@
 # "My First AI Agent" Tutorial
 
-> A question in → a language model in a loop decides whether to call one tool, your code runs
-> the tool, the model reads the result and answers → the answer out. Built from scratch, no
-> framework, every piece explained.
+> A question goes in. A language model in a loop decides whether to call one tool, your code
+> runs the tool, the model reads the result and answers. The answer comes out. Built from
+> scratch, no framework, every piece explained.
+
+## Overview
+
+**The problem.** "AI agents" come up constantly in product and engineering conversations, but
+there is a wide gap between people who can use one and people who can explain what one
+actually is. That gap costs teams real money: systems get overbuilt, frameworks get adopted
+with no one knowing what they do, timelines become guesswork, and no one can separate a hard
+agent problem from an easy one.
+
+**The goal.** Build the simplest possible working AI agent from first principles, with no
+frameworks, and write the explanation that makes the mechanism clear to someone who has never
+built one. It tests two things at once: understanding the technology well enough to reduce it
+to its core, and being able to teach it.
+
+**What it runs on.** Six real test conversations across three different AI models (one
+frontier model, two small free ones). Every transcript is a genuine run. The agent is given
+one tool: a function that looks up the weather.
+
+**How it works.**
+
+```mermaid
+flowchart TD
+    Q[/"a question comes in"/]
+    D{"the AI decides:<br/>answer, or use the tool?"}
+    T["ordinary code runs the tool<br/>and feeds the result back"]
+    A[/"final answer to the user"/]
+    Q --> D
+    D -->|"answer directly"| A
+    D -->|"use the tool"| T
+    T --> D
+```
+
+Roughly 40 lines of code and no external libraries. This loop is the thing every agent
+framework is built around.
+
+**Success metrics.** It runs from start to finish on real AI output. Someone without a
+technical background can follow the written walkthrough. It includes a working exercise the
+reader completes themselves.
+
+**Results.** All three were met. The main finding: the loop is the easy part. What actually
+decides quality is whether the AI reliably chooses to use the tool at the right moment, and
+that varies sharply between models. The two small models each failed in a different way:
+using the tool when they should not have, letting an irrelevant result corrupt the final
+answer, and imitating the tool format in plain text instead of actually calling it. Those
+failures became the centre of the write up, because a polished demo is exactly the thing this
+project sets out to puncture.
+
+---
 
 **TL;DR**
 
