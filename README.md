@@ -1,33 +1,33 @@
 # "My First AI Agent" Tutorial
 
 > A question goes in. A language model in a loop decides whether to call one tool, your code
-> runs the tool, the model reads the result and answers. The answer comes out. Built from
+> runs the tool, the model reads the result and answers, and the answer comes out. Built from
 > scratch, no framework, every piece explained.
 
 ## Overview
 
-**The problem.** "AI agents" come up constantly in product and engineering conversations, but
-there is a wide gap between people who can use one and people who can explain what one
-actually is. That gap costs teams real money: systems get overbuilt, frameworks get adopted
-with no one knowing what they do, timelines become guesswork, and no one can separate a hard
-agent problem from an easy one.
+**The problem.** Agents come up in a lot of planning conversations now, but there is a wide
+gap between people who can use one and people who can explain what one actually is. That gap
+costs teams money. Systems get overbuilt, frameworks get adopted with no one knowing what
+they do, timelines become guesswork, and no one can separate a hard agent problem from an
+easy one.
 
-**The goal.** Build the simplest possible working AI agent from first principles, with no
-frameworks, and write the explanation that makes the mechanism clear to someone who has never
-built one. It tests two things at once: understanding the technology well enough to reduce it
-to its core, and being able to teach it.
+**The goal.** Build the simplest possible working agent from scratch, with no frameworks, and
+write the explanation that makes the mechanism clear to someone who has never built one. It
+tests two things at once: understanding the technology well enough to reduce it to its core,
+and being able to teach it.
 
-**What it runs on.** Six real test conversations across three different AI models (one
-frontier model, two small free ones). Every transcript is a genuine run. The agent is given
-one tool: a function that looks up the weather.
+**What it runs on.** Six real test conversations across three different models, one paid
+commercial model and two small free ones. Every conversation in the repo is a real recorded
+run. The agent has one tool available, a function that looks up the weather.
 
 **How it works.**
 
 ```mermaid
 flowchart TD
     Q[/"a question comes in"/]
-    D{"the AI decides:<br/>answer, or use the tool?"}
-    T["ordinary code runs the tool<br/>and feeds the result back"]
+    D{"the model decides:<br/>answer, or use the tool?"}
+    T["your code runs the tool<br/>and feeds the result back"]
     A[/"final answer to the user"/]
     Q --> D
     D -->|"answer directly"| A
@@ -38,99 +38,77 @@ flowchart TD
 Roughly 40 lines of code and no external libraries. This loop is the thing every agent
 framework is built around.
 
-**Success metrics.** It runs from start to finish on real AI output. Someone without a
-technical background can follow the written walkthrough. It includes a working exercise the
-reader completes themselves.
+**Success metrics.** It runs from start to finish on real model output. Someone without a
+technical background can follow the written walkthrough. The walkthrough includes a working
+exercise the reader completes.
 
-**Results.** All three were met. The main finding: the loop is the easy part. What actually
-decides quality is whether the AI reliably chooses to use the tool at the right moment, and
-that varies sharply between models. The two small models each failed in a different way:
-using the tool when they should not have, letting an irrelevant result corrupt the final
-answer, and imitating the tool format in plain text instead of actually calling it. Those
+**Results.** All three were met. The main finding: the loop is the easy part. What decides
+quality is whether the model reliably chooses to use the tool at the right moment, and that
+varies sharply between models. The two small models each failed in a different way. One used
+the tool when it should not have. One let an unrelated result corrupt the final answer. One
+never called the tool at all and typed out text that only looked like a tool request. Those
 failures became the centre of the write up, because a polished demo is exactly the thing this
 project sets out to puncture.
 
 ---
 
-**TL;DR**
+This repo has two parts. [TUTORIAL.md](TUTORIAL.md) is the written walkthrough: what a tool
+call is, why the loop exists, a real conversation shown one message at a time, what breaks,
+and an exercise where you add a second tool. [`agent.py`](agent.py) is the runnable code,
+about 40 lines of loop plus two model backends and a readable console trace. You can run it
+against Claude with no API key, or against a small local model with Ollama.
 
-- **What it does** — teaches you what an "AI agent" actually is by building the smallest
-  possible one: an LLM in a `for` loop with a single tool (`get_weather`) it can choose to
-  call. ~40 lines of loop.
-- **How the AI does the work** — each turn, you send the model the whole conversation plus a
-  list of tools. It replies with *either* plain text (done) *or* a structured request to run
-  a tool. Your code runs the real function, appends the result, and calls the model again.
-  That loop is the entire mechanism every agent framework wraps.
-- **Ran on** — 6 real scenarios across 3 models: Claude (via the `claude` CLI, no API key),
-  `qwen2.5:3b` and `llama3.2` (local, via Ollama). Every transcript in the repo is a real
-  run, regenerated by `demo.py`.
-- **Headline result** — the loop took an afternoon; getting a small model to *decide
-  correctly whether to call the tool* is the hard part. `llama3.2:3b` fails it three
-  different ways (over-calls, corrupts its own answer with a stray result, fakes the
-  tool-call format as text). Same code, `qwen2.5:3b` or Claude: clean.
-- **Try it** — `pip install requests`, then `python3 agent.py "What should I wear in Oslo
-  today?"`. Full walkthrough in **[TUTORIAL.md](TUTORIAL.md)**.
-
-**Two things in this repo:**
-
-- **[TUTORIAL.md](TUTORIAL.md)** — the narrated walkthrough. What a tool call is at the API
-  level, why the loop exists, a real transcript walked through message by message, what
-  breaks, and a hands-on "add a second tool" exercise. Written for a PM, not an engineer.
-- **[`agent.py`](agent.py)** — the actual runnable agent the tutorial builds, ~40 lines of
-  loop plus two model backends and a readable console trace.
-
-See the parent [CLAUDE.md](../CLAUDE.md) for the portfolio initiative and its zero-cost constraint.
-
----
+See the parent [CLAUDE.md](../CLAUDE.md) for the wider portfolio.
 
 ## The problem
 
-Every PM now works next to "agents" — in roadmaps, vendor demos, eng standups — and most of
-the explanations are either a marketing diagram or a 30-file framework tutorial. Neither tells
-you what the thing *is*. So you can't tell a hard agent problem from an easy one, can't
-sanity-check an eng estimate, and can't push back when someone says "we'll just add an agent."
+The explanations of agents tend to be either a marketing diagram or a tutorial that pulls in
+a dozen libraries before it does anything. Neither one tells you what an agent actually is. So
+it is hard to tell a hard agent problem from an easy one, hard to sanity check an estimate,
+and hard to push back when someone says "we will just add an agent."
 
-The mechanism is genuinely small. An agent is a language model call inside a loop, where the
-model can ask your code to run functions and see the results before it answers. Everything
-else — frameworks, orchestration, "memory," tool registries — is convenience on top of that
-loop. Once you've written the loop yourself, the rest is legible.
+The mechanism is small. An agent is a call to a language model inside a loop, where the model
+can ask your code to run functions and see the results before it answers. Everything else,
+frameworks, orchestration, memory, tool registries, is convenience built on top of that loop.
+Once you have written the loop yourself, the rest makes sense.
 
-**You'd use this to** onboard yourself (or your team) to what agents actually are before a
-planning cycle, and to have an informed opinion about build-vs-buy and effort estimates
-instead of taking eng's word for it.
+You would use this to get yourself or your team up to speed on what agents are before a
+planning cycle, and to have an informed view on whether to build or buy instead of taking it
+on faith.
 
 ## How it works
 
-Seven steps. Only **one** of them is "the AI" — steps 2 and 5 are the same model call, and
-everything else is ordinary Python you'd write yourself.
+Seven steps. Only one of them is the model. Steps 2 and 5 are the same model call, and
+everything else is ordinary code you would write yourself.
 
-1. **Seed the conversation** *(code)* — a list of two messages: a system prompt ("you can call
-   `get_weather`…") and the user's question. This list *is* the agent's entire memory.
-2. **Call the model** *(AI — one LLM call)* — send the whole list + the tool spec. The model
-   replies with *either* plain text *or* a structured `tool_calls` request. **We don't decide
-   which — the model does.**
-3. **Answer? Stop.** *(code)* — if the reply is plain text, that's the final answer. Return it.
-4. **Tool call? Run it.** *(code)* — look up the requested function by name, call it with the
-   model's arguments. Two guards: an unknown tool name returns an error (not a crash); a
-   function that throws returns an error (not a crash). Both happen with real models.
-5. **Append the result and loop** *(code, then back to step 2)* — add the tool's return value
-   to the conversation as a `tool` message and call the model again. Now it can use the
-   result.
-6. **Repeat until the model answers with text** *(code)* — one question might take 2 model
-   calls, or 6. You don't know in advance, so you loop.
-7. **Cap it** *(code)* — a hard `MAX_STEPS` limit so a confused model can't loop forever.
+1. **Build the message list** *(code)*. A list of two messages: a system prompt ("you can call
+   `get_weather`") and the user's question. This list is the agent's entire memory.
+2. **Call the model** *(the model, one call)*. Send the whole list plus the tool description.
+   The model replies with either plain text or a structured request to call a tool. Your code
+   does not decide which. The model does.
+3. **Answer? Stop.** *(code)* If the reply is plain text, that is the final answer. Return it.
+4. **Tool call? Run it.** *(code)* Look up the requested function by name and call it with the
+   model's arguments. Two guards: an unknown tool name returns an error instead of crashing,
+   and a function that throws returns an error instead of crashing. Both happen with real
+   models.
+5. **Add the result and loop** *(code, back to step 2)*. Add the tool's return value to the
+   list as a `tool` message and call the model again. Now it can use the result.
+6. **Repeat until the model answers with text** *(code)*. One question might take 2 model
+   calls, or 6. You do not know in advance, so you loop.
+7. **Cap it** *(code)*. A hard limit on the number of steps so a confused model cannot loop
+   forever.
 
 ```mermaid
 flowchart TD
     IN[/"user question"/]:::data
-    SEED["seed messages[]:<br/>system prompt + user question"]:::code
-    CALL["call the model with<br/>messages[] + tool spec"]:::ai
-    CHECK{"reply is a<br/>tool call?"}:::code
-    RUN["run the requested function<br/>(guard: unknown name / bad args → error, not crash)"]:::code
-    APPEND["append result to messages[]<br/>as a 'tool' message"]:::code
-    ANSWER[/"plain-text answer"/]:::data
-    CAP{"hit<br/>MAX_STEPS?"}:::code
-    STOP[/"give up gracefully"/]:::data
+    SEED["build the message list:<br/>system prompt + user question"]:::code
+    CALL["call the model with<br/>the list + the tool description"]:::ai
+    CHECK{"did the model<br/>ask for a tool?"}:::code
+    RUN["run the requested function<br/>unknown name or bad args returns an error, no crash"]:::code
+    APPEND["add the result to the list<br/>as a tool message"]:::code
+    ANSWER[/"plain text answer"/]:::data
+    CAP{"hit the<br/>step limit?"}:::code
+    STOP[/"stop and say so"/]:::data
 
     IN --> SEED --> CALL --> CHECK
     CHECK -->|no| ANSWER
@@ -143,43 +121,43 @@ flowchart TD
     classDef ai fill:#fde68a,stroke:#d97706,color:#111
 ```
 
-That's it. `agent.py` is that diagram plus a `call_model` function that talks to either
-Claude or Ollama, plus console printing.
+That is it. `agent.py` is that diagram plus a `call_model` function that talks to either
+Claude or Ollama, plus some console printing.
 
 ## What it ran on
 
-Not a dataset — **6 scenarios**, each a single prompt run through the real agent, transcripts
-committed in [`transcripts/`](transcripts/) and regenerated by `python3 demo.py`:
+Not a dataset. Six scenarios, each a single prompt run through the real agent. Transcripts
+are in [`transcripts/`](transcripts/) and are regenerated by `python3 demo.py`.
 
-| # | Prompt | Model | What it exercises |
+| # | Prompt | Model | What it tests |
 |---|---|---|---|
-| [01](transcripts/01_wear_oslo.md) | "What should I wear in Oslo today?" | Claude | the happy path: one tool call, then an answer |
+| [01](transcripts/01_wear_oslo.md) | "What should I wear in Oslo today?" | Claude | the simple case: one tool call, then an answer |
 | [02](transcripts/02_helsinki_lisbon.md) | "Is it colder in Helsinki or Lisbon right now?" | Claude | two tool calls for one question |
-| [03](transcripts/03_capital_japan.md) | "What's the capital of Japan?" | Claude | no tool needed — model answers directly |
-| [04](transcripts/04_llama32_overcalls_factual.md) | (same as 03) | llama3.2 | over-calling: uses the tool when it shouldn't |
-| [05](transcripts/05_llama32_corrupts_output.md) | "Write me a one-line haiku about coffee." | llama3.2 | a stray tool result contaminating the answer |
-| [06](transcripts/06_llama32_fake_tool_call.md) | "What is 17 times 4?" | llama3.2 | faking the tool-call format as plain text |
+| [03](transcripts/03_capital_japan.md) | "What's the capital of Japan?" | Claude | no tool needed, the model answers directly |
+| [04](transcripts/04_llama32_overcalls_factual.md) | (same as 03) | llama3.2 | calling the tool when it should not |
+| [05](transcripts/05_llama32_corrupts_output.md) | "Write me a one line haiku about coffee." | llama3.2 | a stray tool result corrupting the answer |
+| [06](transcripts/06_llama32_fake_tool_call.md) | "What is 17 times 4?" | llama3.2 | faking the tool call format as plain text |
 
 **Models:**
 
-- **Claude** — via the `claude` CLI on an existing subscription (no API key). The default
-  backend. Because the CLI doesn't expose Claude's native tool API without a key, this
-  backend does tool calling the manual way: it asks Claude for a `CALL`/`FINAL` line and
-  parses it. Same loop.
-- **`qwen2.5:3b`** — local, via Ollama. The recommended local backend: a 3B model that
-  handles the decide-to-call step cleanly.
-- **`llama3.2` (3B)** — local, via Ollama. The "what broke" exhibit (see below).
+- **Claude**, through the `claude` command line tool on an existing subscription (no API
+  key). This is the default. The command line tool does not expose Claude's built in tool
+  feature without a key, so this path does tool calling by hand: it asks Claude for a `CALL`
+  or `FINAL` line and reads it. Same loop.
+- **`qwen2.5:3b`**, local, through Ollama. The recommended local option. A small model that
+  handles the "should I call the tool" step cleanly.
+- **`llama3.2` (3B)**, local, through Ollama. The "what broke" exhibit (see below).
 
-**The tool:** `get_weather(city)` is a **mock** — it returns a deterministic fake forecast
-derived from the letters of the city name, so transcripts reproduce and there's no API key.
-Swapping in a real weather API is a 3-line change to one function and doesn't touch the loop
-— which is the point. Known limitation of the mock: the numbers are nonsense (0°C and cloudy
-in Oslo; "snow" for a city literally called "coffee"). That's deliberate — the absurdity
-makes scenario 05's failure impossible to miss.
+**The tool.** `get_weather(city)` is a fake. It returns a made up forecast based on the
+letters of the city name, so the transcripts come out the same every time and no API key is
+needed. Swapping in a real weather service is a small change to one function and does not
+touch the loop, which is the point. One limitation of the fake: the numbers are nonsense (0
+degrees and cloudy in Oslo, "snow" for a city called "coffee"). That is on purpose. The
+absurdity makes scenario 05's failure easy to spot.
 
 ## Results
 
-The mechanism works, and it's tiny. Scenario 01, the complete state of the agent at the end:
+The mechanism works, and it is small. Scenario 01, the full state of the agent at the end:
 
 | # | role | content |
 |---|---|---|
@@ -189,121 +167,117 @@ The mechanism works, and it's tiny. Scenario 01, the complete state of the agent
 | 3 | `tool` | `{"city": "Oslo", "temp_c": 0, "conditions": "cloudy"}` |
 | 4 | `assistant` | "It's 0°C and cloudy in Oslo today, so dress warmly: a heavy winter coat, hat, gloves, and scarf. Layering is a good idea…" |
 
-![the messages array growing by one entry per step](outputs/message_array.png)
+![the message list growing by one entry per step](outputs/message_array.png)
 
 *An agent is a list of messages that grows by one entry each step, until the model replies
-with text instead of a tool call. Two model calls, one tool run, five messages — that's a
-complete agent execution.*
+with text instead of a tool call. Two model calls, one tool run, five messages. That is a
+complete run.*
 
-**The insight worth keeping:** the loop is the easy part. The reliability of the model's
-*"should I call the tool, and with what?"* decision is the whole ballgame, and it's very
-sensitive to model quality:
+**The thing worth remembering:** the loop is the easy part. What decides whether the agent is
+reliable is the model's judgment about whether to call the tool and with what arguments, and
+that varies a lot by model.
 
 | Prompt | `llama3.2` (3B) | `qwen2.5:3b` / Claude |
 |---|---|---|
 | "What's the capital of Japan?" | calls `get_weather("Tokyo")` for no reason | answers "Tokyo" directly |
-| "Write a haiku about coffee" | calls `get_weather("coffee")`, writes a haiku **about snow** | writes the haiku |
+| "Write a haiku about coffee" | calls `get_weather("coffee")`, writes a haiku about snow | writes the haiku |
 | "What is 17 times 4?" | prints `{"name": "Math", "parameters": {…}}` as its answer | answers "68" |
 
-"We'll use a small open model to keep costs down" is a decision that has to be tested against
-*your* tool-calling, not assumed.
+"We will use a small open model to keep costs down" is a decision you have to test against
+your own setup, not assume.
 
 ## What broke (and how I handled it)
 
-1. **`llama3.2:3b` over-calls the tool.** Ask it the capital of Japan and it calls
+1. **`llama3.2` calls the tool when it should not.** Ask it the capital of Japan and it calls
    `get_weather("Tokyo")` first ([scenario 04](transcripts/04_llama32_overcalls_factual.md)).
-   It treats "a tool exists" as "I must use it." Usually harmless — it ignores the junk
-   result — but you pay the latency and tokens every time. **Fix: changed the default model.**
-   `qwen2.5:3b` (same size, same speed, also free) doesn't do this.
+   It treats "a tool exists" as "I have to use it." Usually harmless, since it ignores the
+   useless result, but you pay the wait and the cost every time. Fix: changed the default
+   model. `qwen2.5:3b` (same size, same speed, also free) does not do this.
 
-2. **A spurious tool result corrupts the answer.** "Write a haiku about coffee" →
-   `llama3.2` calls `get_weather("coffee")` (a drink as a city), the mock returns "snow", and
-   the haiku it writes is *"Frosted coffee cup / Snowflakes gently falling slow…"*
+2. **A stray tool result corrupts the answer.** "Write a haiku about coffee." `llama3.2`
+   calls `get_weather("coffee")`, passing a drink as a city. The fake returns "snow", and the
+   haiku it writes is *"Frosted coffee cup / Snowflakes gently falling slow…"*
    ([scenario 05](transcripts/05_llama32_corrupts_output.md)). Once a stray result is in the
-   `messages` list, the model **cannot ignore it.** This is how a real agent gives you a
-   confident answer built on irrelevant retrieved data. **Documented, not fixed** — it's a
-   model-quality property, and it's the clearest demo of *why context hygiene matters*.
+   message list, the model cannot ignore it. This is how a real agent gives you a confident
+   answer built on irrelevant retrieved text. Left as is, not fixed. It is a property of the
+   model, and it is the clearest demonstration of why keeping the context clean matters.
 
-3. **`llama3.2:3b` fakes the tool-call format as text.** "What is 17 times 4?" → it prints
-   `{"name": "Math", "parameters": {"city": "17", "op": "*", "b": "4"}}` **as its answer**
-   ([scenario 06](transcripts/06_llama32_fake_tool_call.md)) — never using the real
-   `tool_calls` channel. The loop sees no tool call, treats the JSON as final text, user gets
-   garbage. **Documented** — and notably, [Anthropic's own docs](https://docs.claude.com)
-   warn that Claude does the *same thing* if you run it with thinking disabled. The failure
-   isn't unique to small models; it's what happens whenever the "decide to act" step is
-   degraded. The two loop guards (unknown tool name, tool throws) stay in regardless.
+3. **`llama3.2` fakes the tool call format as text.** "What is 17 times 4?" It prints
+   `{"name": "Math", "parameters": {"city": "17", "op": "*", "b": "4"}}` as its answer
+   ([scenario 06](transcripts/06_llama32_fake_tool_call.md)), never using the real `tool_calls`
+   channel. The loop sees no tool call, treats the text as the final answer, and the user
+   gets garbage. Left as is, and worth noting: Anthropic's own docs say Claude does the same
+   thing if you run it with its thinking step turned off. This is not a small model problem.
+   It is what happens whenever the "decide to act" step is degraded. The two loop guards stay
+   in either way.
 
-4. **The `claude` CLI can't expose a custom tool to Claude's native tool API without an API
-   key.** So the Claude backend serialises the conversation to text, asks for a
-   `CALL`/`FINAL` line, and parses it — prompt-based tool calling instead of native.
-   **Turned into a feature:** it's a working demonstration that native tool-calling APIs are
-   just structured output + a parser + the same loop. The tutorial shows the ~15-line native
-   Anthropic-SDK version side by side.
+4. **The `claude` command line tool cannot expose a custom tool to Claude's built in tool
+   feature without an API key.** So the Claude path writes the conversation out as text, asks
+   for a `CALL` or `FINAL` line, and reads it. That is tool calling by hand instead of built
+   in. Turned into a feature: it shows that built in tool features are just structured output
+   plus a reader plus the same loop. The tutorial shows the built in version, about 15 lines,
+   next to it.
 
-## Design decisions (Tradeoffs)
+## Design decisions
 
-Required per [CLAUDE.md](./CLAUDE.md). Each is a real decision, changed from the obvious default.
+Each is a real choice, different from the obvious default.
 
-1. **The demo tool is `get_weather`, not a calculator.** Most "first agent" tutorials use a
-   calculator. That teaches the wrong lesson — *"agents are for what the LLM is bad at, like
-   math."* Tools are for what the model **cannot know or cannot do**: live data, private
-   data, actions with side effects. Weather (information that doesn't exist until you look it
-   up) teaches that cleanly, *and* it forces the decide-to-call issue — a model can't fake
-   current conditions, so a correct model always calls and you can see the mechanism.
-   **Cost:** weather needs a mock (below); a calculator would need nothing.
+1. **The demo tool is `get_weather`, not a calculator.** Most first agent tutorials use a
+   calculator. That teaches the wrong lesson, that agents are for things the model is bad at,
+   like arithmetic. Tools are for things the model cannot know or cannot do: live data,
+   private data, actions with effects. Weather, which does not exist until you look it up,
+   teaches that cleanly. It also forces the "should I call" question, because a model cannot
+   fake current conditions, so a working model always calls and you can watch the mechanism.
+   Cost: weather needs a fake (see below). A calculator would need nothing.
 
-2. **`get_weather` is a deterministic mock, not a real API.** A live API key + network call
-   adds a failure mode (rate limits, downtime, auth) that has nothing to do with agents —
-   when the tutorial breaks, the reader should be debugging the loop, not a 401. A
-   deterministic mock also means the committed transcripts reproduce exactly on the reader's
-   machine. **Cost:** the forecast numbers are obviously fake. Fair price, and it makes
-   failure mode #2 vivid.
+2. **`get_weather` is a fixed fake, not a real service.** A real API key plus a network call
+   adds failure modes (rate limits, downtime, auth) that have nothing to do with agents. When
+   the tutorial breaks, the reader should be debugging the loop, not a 401. A fixed fake also
+   means the saved transcripts come out identical on the reader's machine. Cost: the forecast
+   numbers are obviously fake. Fair price, and it makes the second failure vivid.
 
-3. **The default model is Claude / `qwen2.5:3b`, not `llama3.2`.** Every other project in
-   this portfolio uses `llama3.2` as the local model. This one can't: the whole tutorial
-   hinges on the model deciding *correctly* whether to call the tool, and `llama3.2:3b`
-   can't (see "What broke"). This is a real default changed, forced by running the thing.
-   **Cost:** one more model to `ollama pull`, and a break from portfolio consistency that
-   needs this paragraph to explain.
+3. **The default model is Claude or `qwen2.5:3b`, not `llama3.2`.** Every other project in
+   this portfolio uses `llama3.2` as the local model. This one cannot. The whole tutorial
+   depends on the model deciding correctly whether to call the tool, and `llama3.2` cannot
+   (see "What broke"). This is a real default changed because I ran the thing. Cost: one more
+   model to download, and a break from the rest of the portfolio that needs this paragraph.
 
-4. **Native tool calling on the Ollama path, roll-your-own on the Claude path — on purpose.**
-   The two backends reach the identical loop by different routes, so the tutorial can *show*
-   that "native function calling" is a convenience layer over "ask for JSON, parse it, loop."
-   **Cost:** two code paths in `call_model` instead of one.
+4. **Built in tool calling on the Ollama path, done by hand on the Claude path, on purpose.**
+   The two paths reach the same loop by different routes, so the tutorial can show that
+   "built in function calling" is a convenience layer over "ask for structured output, read
+   it, loop." Cost: two code paths in `call_model` instead of one.
 
-5. **What's deliberately left out:** multiple tools + tool selection, parallel tool
-   execution, conversation memory, context-window management, retries/timeouts/streaming,
-   guardrails and permissions, structured output. Every one is a real production concern and
-   every one buries the single idea if it's in a *first* tutorial. The
-   [TUTORIAL](TUTORIAL.md#9-design-decisions-what-i-changed-and-why) has the full table with
-   a one-line "why it's safe to skip here" for each. **Cost:** this agent is a teaching toy,
-   not a starting point you'd ship.
+5. **What is left out on purpose:** several tools and choosing between them, running tools in
+   parallel, chat history, managing the context window, retries and timeouts and streaming,
+   permissions, structured output. Every one is a real production concern, and every one
+   buries the single idea in a first tutorial. The tutorial has the full list with a one line
+   reason each. Cost: this agent is a teaching toy, not a starting point for a product.
 
 ## Where not to trust it
 
-- **This is a learning artifact, not a library.** No memory, no multi-tool routing, no
-  concurrency, no context management. Don't build a product on `agent.py`; build it on
+- **This is a learning project, not a library.** No memory, no choosing between tools, no
+  parallelism, no context management. Do not build a product on `agent.py`. Build it on
   understanding `agent.py`.
-- **The Claude backend is prompt-based tool calling**, so it depends on the model reliably
-  emitting the `CALL`/`FINAL` format. Claude does; that's why it's the default. A real
-  system would use the native tool API (shown in the tutorial).
-- **The one tradeoff the tutorial can't fully show is tool *selection*.** With a single tool
-  there's no "which tool?" decision — the hardest part of real agents. The "try it yourself"
-  exercise adds a second tool specifically so you can watch selection start to matter (and,
-  with `llama3.2`, fall apart).
-- **`llama3.2`'s failures are reproducible here but not a full characterisation.** They're
-  illustrative of small-model tool-use weakness at temperature 0 with this exact prompt and
-  schema; a different prompt or a system-prompt tweak shifts them.
+- **The Claude path does tool calling by hand,** so it depends on the model reliably
+  producing the `CALL` or `FINAL` format. Claude does, which is why it is the default. A real
+  system would use the built in tool feature (shown in the tutorial).
+- **The one thing the tutorial cannot fully show is choosing between tools.** With a single
+  tool there is no "which tool" decision, which is the hardest part of real agents. The
+  exercise adds a second tool so you can watch that decision start to matter, and with
+  `llama3.2`, fall apart.
+- **`llama3.2`'s failures reproduce here but are not the full picture.** They show small
+  model weakness at temperature 0 with this exact prompt and tool description. A different
+  prompt or a tweak to the system prompt moves them.
 
-**Before betting anything on an agent design, you'd want to:** run your real tool schema
-against your candidate model on 20–30 representative prompts and *count* how often it calls
-the right tool with the right arguments — before the framework, the eval harness, or the
+Before betting anything on an agent design, run your real tool description against your
+candidate model on 20 to 30 representative prompts and count how often it calls the right
+tool with the right arguments. Do that before the framework, the evaluation work, or the
 roadmap commitment.
 
 ## Try it yourself
 
 ```bash
-pip install -r requirements.txt        # `requests` (agent) + `matplotlib` (chart only)
+pip install -r requirements.txt        # requests for the agent, matplotlib for the chart
 ```
 
 **Default (Claude, no API key):** run `claude` once to log in, then:
@@ -322,30 +296,30 @@ python3 agent.py --backend ollama --model qwen2.5:3b "What's the capital of Japa
 python3 agent.py --backend ollama --model llama3.2   "What is 17 times 4?"   # watch it break
 ```
 
-**Regenerate everything:** `python3 demo.py` (transcripts) · `python3 make_chart.py` (the chart).
+**Regenerate everything:** `python3 demo.py` for the transcripts, `python3 make_chart.py` for
+the chart.
 
-**The hands-on exercise** — add a `get_time(timezone)` tool so the agent can answer *"what
-time is it in Tokyo, and is it a reasonable hour to text someone there?"* — is
-[step by step in TUTORIAL.md §10](TUTORIAL.md#10-try-it-yourself-add-a-second-tool).
+**The exercise:** add a `get_time(timezone)` tool so the agent can answer *"what time is it
+in Tokyo, and is it a reasonable hour to text someone there?"* It is written up step by step
+in [TUTORIAL.md §10](TUTORIAL.md#10-try-it-yourself-add-a-second-tool).
 
 ## Takeaways
 
-- **If you build with AI:** the agent loop is ~40 lines and you should write it once by hand.
-  The engineering that matters is everything the frameworks add *around* it — tool selection,
-  context management, retries, guardrails — plus the unglamorous part: measuring how reliably
-  your chosen model makes the call. A weak model turns "agent" into "random tool caller," and
-  you only find out by counting.
-- **If you're making the product call:** "add an agent" is not one decision. A single-tool,
-  read-only agent (like this one) is a weekend. A multi-tool agent that can *act* needs tool
-  selection, permission gates, and error recovery, and its reliability is capped by model
-  quality in a way more prompt engineering won't fix. Ask which one you're actually being
-  quoted for.
-- **If you're just curious:** an "AI agent" is a language model in a loop that can ask your
-  code to run functions and see the results before it answers. That's the whole thing. Every
-  framework is wrapping that loop.
+- The agent loop is about 40 lines and you should write it once by hand. The work that
+  matters is everything the frameworks add around it: choosing between tools, managing
+  context, retries, permissions, and the unglamorous part, measuring how reliably your model
+  makes the call. A weak model turns "agent" into "random tool caller," and you only find
+  that out by counting.
+- "Add an agent" is not one decision. A single tool agent that only reads (like this one) is
+  a weekend. An agent with several tools that can take actions needs tool choice, permission
+  checks, and error recovery, and its reliability is capped by the model in a way more prompt
+  tuning will not fix. Ask which one you are being quoted for.
+- The short version: an agent is a language model in a loop that can ask your code to run
+  functions and see the results before it answers. That is the whole thing. Every framework
+  is wrapping that loop.
 
 ---
 
-*Part of a portfolio of small, real AI projects — see the
+*Part of a portfolio of small, real projects. See the
 [profile](https://github.com/ridhikagoel). I write these up in more depth in my newsletter,
-**AI Explained Better**.*
+AI Explained Better.*
